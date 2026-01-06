@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Text-Over-Image Studio</title>
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; outline: none; margin: 0; padding: 0; font-family: 'Segoe UI', Inter, sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* --- HEADER & TABS --- */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        h1 { font-weight: 700; letter-spacing: -0.5px; margin-bottom: 5px; }
+        p { color: var(--text-muted); font-size: 0.9rem; }
+
+        .tabs-container {
+            display: flex;
+            background: #e0e7ff;
+            padding: 5px;
+            border-radius: 50px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .tab-btn {
+            padding: 10px 25px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 40px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--primary);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .app-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 25px;
+            max-width: 1200px;
+            width: 100%;
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.4s ease;
+        }
+
+        .app-container.active { display: grid; }
+
+        /* Mobile Responsive */
+        @media (max-width: 900px) {
+            .app-container { grid-template-columns: 1fr; }
+            .canvas-wrapper { order: -1; }
+        }
+
+        /* --- CONTROLS CARD --- */
+        .controls {
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            height: fit-content;
+        }
+
+        .control-group { margin-bottom: 15px; }
+        .control-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text-muted); }
+        
+        input[type="text"], input[type="file"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        input[type="text"]:focus, select:focus { border-color: var(--primary); }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .color-row { display: flex; gap: 10px; }
+        input[type="color"] {
+            border: none; width: 50px; height: 40px; cursor: pointer; background: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: var(--text-main);
+        }
+        .btn-secondary:hover { background: #e2e8f0; }
+
+        /* --- PREVIEW AREA (UPDATED FOR SIZE FIX) --- */
+        .canvas-wrapper {
+            background: #334155; /* Dark background to pop the image */
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Updated constraints */
+            height: 600px; 
+            max-height: 70vh; /* Won't exceed 70% of screen height */
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            /* Restrict visual size but keep quality */
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            background-image: linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%);
+            background-size: 20px 20px;
+        }
+
+        /* --- SETTINGS TAB CONTENT --- */
+        .settings-content {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            max-width: 600px;
+            display: none;
+        }
+        .settings-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>TextOver<span style="color: var(--primary)">Pro</span></h1>
+        <p>Advanced Text on Image Studio</p>
+    </header>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs-container">
+        <button class="tab-btn active" onclick="switchTab('editor')">Editor</button>
+        <button class="tab-btn" onclick="switchTab('about')">About / Settings</button>
+    </div>
+
+    <!-- TAB 1: EDITOR -->
+    <div id="tab-editor" class="app-container active">
+        
+        <!-- Controls Panel -->
+        <div class="controls">
+            
+            <div class="control-group">
+                <label>Upload Image</label>
+                <input type="file" id="uploadImage" accept="image/*">
+            </div>
+
+            <div class="control-group">
+                <label>Text Content (Press Enter to Refresh)</label>
+                <input type="text" id="textInput" placeholder="Type something here..." value="Hello World">
+            </div>
+
+            <div class="control-group">
+                <label>Font Size (<span id="fs-val">60</span>px)</label>
+                <input type="range" id="fontSize" min="10" max="300" value="60">
+            </div>
+
+            <div class="control-group">
+                <div class="color-row">
+                    <div style="flex:1">
+                        <label>Text Color</label>
+                        <input type="color" id="textColor" value="#ffffff" style="width:100%">
+                    </div>
+                    <div style="flex:1">
+                        <label>Shadow Color</label>
+                        <input type="color" id="shadowColor" value="#000000" style="width:100%">
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Position X (Horizontal)</label>
+                <input type="range" id="posX" min="0" max="100" value="50">
+            </div>
+
+            <div class="control-group">
+                <label>Position Y (Vertical)</label>
+                <input type="range" id="posY" min="0" max="100" value="50">
+            </div>
+
+             <div class="control-group">
+                <label>Font Style</label>
+                <select id="fontFamily">
+                    <option value="Arial">Arial</option>
+                    <option value="Verdana">Verdana</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Courier New">Courier New</option>
+                    <option value="Impact">Impact</option>
+                    <option value="cursive">Cursive</option>
+                    <option value="fantasy">Fantasy</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" id="downloadBtn">Download Image</button>
+            <button class="btn btn-secondary" onclick="resetDefaults()">Reset Defaults</button>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="canvas-wrapper">
+            <canvas id="canvas"></canvas>
+        </div>
+    </div>
+
+    <!-- TAB 2: SETTINGS -->
+    <div id="tab-about" class="settings-content">
+        <h2>About This Tool</h2>
+        <p style="margin-top:15px; line-height:1.6; color: #666;">
+            This is a Client-Side AI/Pro Text Editor.<br>
+            It runs completely in your browser. No data is sent to a server.<br><br>
+            <strong>Version 2.0 Updates:</strong><br>
+            - Fixed large image preview size<br>
+            - Optimized rendering<br>
+            - White Clean UI<br>
+        </p>
+    </div>
+
+    <script>
+        // --- VARIABLES ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Inputs
+        const uploadImage = document.getElementById('uploadImage');
+        const textInput = document.getElementById('textInput');
+        const fontSize = document.getElementById('fontSize');
+        const textColor = document.getElementById('textColor');
+        const shadowColor = document.getElementById('shadowColor');
+        const posX = document.getElementById('posX');
+        const posY = document.getElementById('posY');
+        const fontFamily = document.getElementById('fontFamily');
+        const fsVal = document.getElementById('fs-val');
+
+        // State
+        let currentImage = new Image();
+        let imageLoaded = false;
+
+        // --- INITIALIZATION ---
+        // Load a default placeholder image
+        currentImage.src = 'https://placehold.co/800x600/e2e8f0/1e293b?text=Upload+Image';
+        currentImage.onload = () => {
+            imageLoaded = true;
+            resizeCanvas();
+            draw();
+        };
+        currentImage.crossOrigin = "anonymous"; 
+
+        // --- EVENT LISTENERS ---
+        
+        // File Upload
+        uploadImage.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                currentImage = new Image();
+                currentImage.onload = () => {
+                    imageLoaded = true;
+                    resizeCanvas();
+                    draw();
+                }
+                currentImage.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+
+        // Real-time updates
+        const inputs = [textInput, fontSize, textColor, shadowColor, posX, posY, fontFamily];
+        inputs.forEach(input => {
+            input.addEventListener('input', () => {
+                if(input === fontSize) fsVal.innerText = fontSize.value;
+                draw();
+            });
+        });
+
+        // Global Enter Key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault(); 
+                draw();
+                const btn = document.getElementById('downloadBtn');
+                btn.style.transform = "scale(0.98)";
+                setTimeout(() => btn.style.transform = "none", 150);
+            }
+        });
+
+        // Download
+        document.getElementById('downloadBtn').addEventListener('click', downloadImage);
+
+        // --- FUNCTIONS ---
+
+        function resizeCanvas() {
+            if(!imageLoaded) return;
+            // Internal resolution matches original image (High Quality)
+            canvas.width = currentImage.width;
+            canvas.height = currentImage.height;
+            // CSS handles visual sizing via max-height
+        }
+
+        function draw() {
+            if (!imageLoaded) return;
+
+            // 1. Clear & Draw Image
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(currentImage, 0, 0);
+
+            // 2. Configure Text
+            const size = parseInt(fontSize.value);
+            const text = textInput.value;
+            const xVal = parseInt(posX.value);
+            const yVal = parseInt(posY.value);
+
+            ctx.font = `bold ${size}px ${fontFamily.value}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Calculate Position
+            const drawX = (canvas.width * xVal) / 100;
+            const drawY = (canvas.height * yVal) / 100;
+
+            // 3. Draw Shadow/Stroke
+            ctx.shadowColor = shadowColor.value;
+            ctx.shadowBlur = size / 5; // Dynamic shadow blur
+            ctx.lineWidth = size / 25; 
+            ctx.strokeStyle = shadowColor.value;
+            ctx.strokeText(text, drawX, drawY);
+
+            // 4. Draw Main Text
+            ctx.shadowBlur = 0; 
+            ctx.fillStyle = textColor.value;
+            ctx.fillText(text, drawX, drawY);
+        }
+
+        function downloadImage() {
+            const link = document.createElement('a');
+            const timestamp = new Date().getTime();
+            link.download = `textover-pro-${timestamp}.png`;
+            link.href = canvas.toDataURL('image/png', 1.0); // Highest quality
+            link.click();
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.app-container, .settings-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            if(tabName === 'editor') {
+                document.getElementById('tab-editor').classList.add('active');
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            } else {
+                document.getElementById('tab-about').classList.add('active');
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            }
+        }
+
+        function resetDefaults() {
+            textInput.value = "Hello World";
+            fontSize.value = 60;
+            posX.value = 50;
+            posY.value = 50;
+            textColor.value = "#ffffff";
+            shadowColor.value = "#000000";
+            fsVal.innerText = 60;
+            draw();
+        }
+    </script>
+</body>
+</html>
